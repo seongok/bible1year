@@ -1,6 +1,6 @@
 // 아이폰·웹 버전 오프라인 지원 (안드로이드 앱에서는 쓰이지 않습니다).
 // 로고·아이콘을 바꾸면 CACHE 이름의 숫자를 올려 주세요.
-var CACHE = 'bible1year-v1';
+var CACHE = 'bible1year-v2';
 var FILES = [
   './',
   './index.html',
@@ -51,7 +51,8 @@ function pageFirstFromNetwork(req) {
     function finish(res) { if (!done && res) { done = true; resolve(res); } }
     function saved() { return caches.match(PAGE); }
     var timer = setTimeout(function () { saved().then(finish); }, 4000);
-    fetch(req).then(function (res) {
+    // 브라우저의 임시 저장본(최대 10분)을 건너뛰고 서버에 새 버전이 있는지 확인
+    fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' }).then(function (res) {
       clearTimeout(timer);
       if (res.ok) { var copy = res.clone(); caches.open(CACHE).then(function (c) { c.put(PAGE, copy); }); }
       finish(res);
