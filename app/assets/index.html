@@ -24,6 +24,16 @@
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <title>성경 1년 1독 챌린지</title>
+<script>
+// 비밀번호 잠금 (웹 버전만). 안드로이드 앱과, 한 번 맞게 입력한 휴대폰은 건너뜁니다.
+var LOCK_HASH = '4d3992ce63296cfea4f2cb8afc6140268394f2309ff92523340bbed7dd8cca69';
+var LOCK_KEY = 'bible1year-unlocked';
+(function () {
+  var ok = false;
+  try { ok = !!window.AndroidBridge || localStorage.getItem(LOCK_KEY) === LOCK_HASH; } catch (e) {}
+  if (!ok) document.documentElement.className += ' locked';
+})();
+</script>
 <style>
 :root {
   --paper: #ffffff;
@@ -71,6 +81,20 @@ button { font: inherit; color: inherit; border: 0; background: none; padding: 0;
 .set-btn { display: inline-flex; align-items: center; height: 34px; padding: 0 12px 0 10px; border-radius: 99px; border: 1px solid var(--line); background: #fff; color: var(--navy); font-size: 13px; font-weight: 700; }
 .set-btn:active { background: var(--cream); }
 .set-btn svg { width: 17px; height: 17px; margin-right: 5px; }
+
+/* 비밀번호 화면 */
+.lock { display: none; }
+html.locked .wrap { display: none; }
+html.locked .lock { display: flex; flex-direction: column; align-items: center; min-height: 100vh; padding: 80px 28px 40px; padding-top: max(80px, env(safe-area-inset-top)); text-align: center; }
+.lock img { width: 110px; height: auto; }
+.lock h2 { margin: 22px 0 6px; font-family: "Noto Serif KR", "Noto Serif CJK KR", "AppleMyungjo", "Batang", serif; font-size: 28px; color: var(--navy-ink); }
+.lock p { margin: 0 0 22px; font-size: 14px; color: var(--sub); }
+.lock input { width: 100%; max-width: 260px; height: 52px; border-radius: 12px; border: 1px solid var(--line-2); text-align: center; font: inherit; font-size: 22px; letter-spacing: .3em; color: var(--navy-ink); outline: none; -webkit-user-select: text; user-select: text; }
+.lock input:focus { border-color: var(--navy); }
+.lock button { width: 100%; max-width: 260px; height: 50px; margin-top: 10px; border-radius: 12px; background: var(--navy); color: #fff; font-size: 16px; font-weight: 800; }
+.lock .lock-err { min-height: 20px; margin-top: 10px; font-size: 13px; font-weight: 700; color: var(--danger); }
+.lock.shake input { animation: shake .35s; }
+@keyframes shake { 20%, 60% { transform: translateX(-8px); } 40%, 80% { transform: translateX(8px); } }
 
 /* 아이폰·웹: 홈 화면에 추가 안내 */
 .install { position: relative; margin-top: 12px; padding: 12px 40px 13px 14px; border-radius: 14px; background: var(--navy); color: #fff; font-size: 13px; line-height: 1.6; word-break: keep-all; }
@@ -244,6 +268,14 @@ footer { margin-top: 30px; padding-top: 20px; border-top: 1px solid var(--line);
 </style>
 </head>
 <body>
+<form class="lock" id="lock" autocomplete="off">
+  <img src="logo_full.png" alt="온양삼일교회">
+  <h2>성경 1년 1독</h2>
+  <p>비밀번호를 입력해 주세요</p>
+  <input type="password" id="lockIn" inputmode="numeric" maxlength="20" aria-label="비밀번호">
+  <button type="submit">들어가기</button>
+  <div class="lock-err" id="lockErr"></div>
+</form>
 <div class="wrap">
   <div class="topbar">
     <div class="brand">
@@ -1017,6 +1049,30 @@ if (!bridge) {
   // 체크 기록이 지워지지 않도록 영구 저장 요청 (지원하는 브라우저만)
   try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
 }
+
+function sha256Hex(text) {
+  return crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)).then(function (buf) {
+    return Array.prototype.map.call(new Uint8Array(buf), function (b) { return ('0' + b.toString(16)).slice(-2); }).join('');
+  });
+}
+$('lock').addEventListener('submit', function (e) {
+  e.preventDefault();
+  var v = $('lockIn').value.trim();
+  if (!v) return;
+  if (!(window.crypto && crypto.subtle)) { $('lockErr').textContent = '이 브라우저에서는 열 수 없어요. Safari나 크롬으로 열어 주세요.'; return; }
+  sha256Hex('bible1year:' + v).then(function (h) {
+    if (h === LOCK_HASH) {
+      try { localStorage.setItem(LOCK_KEY, h); } catch (err) {}
+      $('lockIn').blur();
+      document.documentElement.classList.remove('locked');
+      window.scrollTo(0, 0);
+    } else {
+      $('lockErr').textContent = '비밀번호가 맞지 않아요';
+      $('lockIn').value = '';
+      var f = $('lock'); f.classList.remove('shake'); void f.offsetWidth; f.classList.add('shake');
+    }
+  });
+});
 
 try { if (bridge && bridge.version) $('appVer').textContent = 'v' + bridge.version(); } catch (e) {}
 setupInstallHint();
