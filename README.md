@@ -3,8 +3,7 @@
 종이 「성경 1년 1독 진도표」(하루 4장 · 월~토 · 주일은 쉼, 298일)를 그대로 옮긴 말씀 체크리스트입니다.
 
 - **아이폰 (웹앱)**: https://seongok.github.io/bible1year/ — Safari 로 열고 공유 버튼 → '홈 화면에 추가'
-- **안드로이드 앱**: https://github.com/seongok/bible1year/releases/latest/download/Bible1Year.apk
-  (웹 페이지를 안드로이드로 열면 '앱 설치 파일 받기' 버튼이 보입니다) · 패키지 `kr.onyangsamil.bible1year` · 최소 Android 7.0 · 권한 없음
+- **안드로이드 앱**: `dist\Bible1Year.apk` 파일을 직접 나눠 줍니다 (build.ps1 로 만듦) · 패키지 `kr.onyangsamil.bible1year` · 최소 Android 7.0 · 권한 없음
 - 두 버전 모두 같은 화면 파일 `app\assets\index.html` 을 씁니다.
 
 ## 아이폰(웹앱) 업데이트
@@ -45,12 +44,6 @@ powershell -NoProfile -ExecutionPolicy Bypass -File E:\Bible1Year\build.ps1 -Ver
 
 - 필요 도구: `E:\AndroidSDK` (build-tools 34.0.0, android-34), `C:\Program Files\Java\jdk-15.0.1`
 - 수정본을 나눠줄 때마다 `-VersionCode` 를 1씩 올려야 기존 설치 위에 업데이트됩니다.
-- 새 APK 를 받기 링크에 올리기 (커밋·push 뒤):
-
-```powershell
-$env:PATH = 'E:\Tools\MinGit\cmd;E:\Tools\gh\bin;' + $env:PATH
-gh release create v1.0.3 E:\Bible1Year\dist\Bible1Year.apk --title "v1.0.3" --notes "바뀐 점"
-```
 
 ## ⚠ 서명 키는 꼭 백업하세요
 
