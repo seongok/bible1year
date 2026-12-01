@@ -78,6 +78,8 @@ button { font: inherit; color: inherit; border: 0; background: none; padding: 0;
 .install svg { width: 15px; height: 15px; vertical-align: -2px; margin: 0 1px; }
 .install-x { position: absolute; top: 5px; right: 5px; width: 34px; height: 34px; border-radius: 50%; color: #c8cedb; font-size: 21px; line-height: 34px; text-align: center; }
 .install-btn { display: inline-block; margin-top: 9px; height: 34px; padding: 0 13px; border-radius: 9px; background: #fff; color: var(--navy); font-size: 13px; font-weight: 800; }
+a.install-btn { line-height: 34px; text-decoration: none; }
+.foot-link { display: inline-block; margin-top: 12px; padding: 4px 2px; font-size: 12.5px; font-weight: 700; color: var(--gold-ink); text-decoration: underline; }
 
 /* 머리말 (진도표 머리말과 같은 구성) */
 header { text-align: center; }
@@ -294,6 +296,7 @@ footer { margin-top: 30px; padding-top: 20px; border-top: 1px solid var(--line);
   <footer>
     <img class="foot-logo" src="logo_full.png" alt="온양삼일교회">
     <div class="made">made by Park-seong-ok</div>
+    <a class="foot-link" id="apkLink" href="#" hidden>안드로이드 앱 설치 파일 받기</a>
   </footer>
 </div>
 
@@ -351,7 +354,7 @@ footer { margin-top: 30px; padding-top: 20px; border-top: 1px solid var(--line);
 
   <div class="about">
     <img src="logo_full.png" alt="온양삼일교회">
-    <div>made by Park-seong-ok · <span id="appVer">v1.0.1</span></div>
+    <div>made by Park-seong-ok · <span id="appVer">v1.0.2</span></div>
   </div>
 </div>
 
@@ -975,6 +978,8 @@ setInterval(window.refreshToday, 60000);
 /* ---------- 아이폰·웹 버전 ---------- */
 var SHARE_SVG = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 1.5v8.5M5.2 4.3 8 1.5l2.8 2.8M5 6.5H3.5a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1v-6a1 1 0 0 0-1-1H11"/></svg>';
 var HINT_KEY = 'bible1year-hint-off';
+// GitHub 릴리스의 최신 APK (새 버전을 올리면 이 주소가 자동으로 새 파일을 가리킵니다)
+var APK_URL = 'https://github.com/seongok/bible1year/releases/latest/download/Bible1Year.apk';
 
 // 휴대폰 브라우저로 열었을 때만 '홈 화면에 추가' 방법을 알려줍니다 (홈 화면 아이콘·안드로이드 앱에서는 안 보임).
 function setupInstallHint() {
@@ -984,18 +989,21 @@ function setupInstallHint() {
     (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
   var ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   var android = /Android/.test(ua);
+  if (!ios) { $('apkLink').href = APK_URL; $('apkLink').hidden = false; }   // 아이폰이 아니면 아래쪽에 APK 받기 링크
   if (standalone || !(ios || android)) return;
   try { if (localStorage.getItem(HINT_KEY) === '1') return; } catch (e) {}
 
   var html, kakao = /KAKAOTALK/i.test(ua), inApp = kakao || /NAVER\(inapp|BAND\/|Instagram|FBAN|FBAV|Line\//i.test(ua);
   var browser = ios ? 'Safari' : '크롬';
   if (inApp) {
-    html = '<b>이 화면에서는 앱으로 저장할 수 없어요.</b><br>' + browser + '로 연 다음 홈 화면에 추가해 주세요.' +
+    html = '<b>이 화면에서는 ' + (ios ? '앱으로 저장할' : '앱을 설치할') + ' 수 없어요.</b><br>' + browser + '로 연 다음 ' +
+      (ios ? '홈 화면에 추가해 주세요.' : '앱 설치 파일을 받아 주세요.') +
       (kakao ? '<br><button class="install-btn" id="installOpen">' + browser + '로 열기</button>' : '<br>오른쪽 위·아래 메뉴에서 \'' + browser + '로 열기\'(다른 브라우저로 열기)를 누르세요.');
   } else if (ios) {
     html = '<b>아이폰에서 앱처럼 쓰기</b><br>공유 버튼 ' + SHARE_SVG + ' → <b>\'홈 화면에 추가\'</b>를 누르세요.<br>그다음부터는 홈 화면의 교회 로고 아이콘으로 열어 체크하세요.';
   } else {
-    html = '<b>앱처럼 쓰기</b><br>크롬 메뉴(⋮) → <b>\'홈 화면에 추가\'</b> 또는 \'앱 설치\'를 누르세요.';
+    html = '<b>안드로이드 앱 설치</b><br>설치 파일을 받아서 열면 설치돼요. \'출처를 알 수 없는 앱\'을 허용할지 물으면 허용해 주세요.' +
+      '<br><a class="install-btn" href="' + APK_URL + '">앱 설치 파일 받기</a>';
   }
   $('installText').innerHTML = html;
   $('install').hidden = false;
