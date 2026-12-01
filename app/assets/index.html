@@ -25,13 +25,16 @@
 <meta name="twitter:card" content="summary_large_image">
 <title>성경 1년 1독 챌린지</title>
 <script>
-// 비밀번호 잠금 (웹 버전만). 안드로이드 앱과, 한 번 맞게 입력한 휴대폰은 건너뜁니다.
-var LOCK_HASH = '4d3992ce63296cfea4f2cb8afc6140268394f2309ff92523340bbed7dd8cca69';
-var LOCK_KEY = 'bible1year-unlocked';
+// 비밀번호 잠금: 앱(홈페이지)을 열 때마다 물어봅니다. 설정에서 끄거나 바꿀 수 있고, 설정은 휴대폰마다 따로 저장됩니다.
+// 처음 비밀번호(교회 공용) = 8520. 코드에는 비밀번호 대신 SHA-256("bible1year:" + 비밀번호) 값만 둡니다.
+var DEFAULT_LOCK = '4d3992ce63296cfea4f2cb8afc6140268394f2309ff92523340bbed7dd8cca69';
 (function () {
-  var ok = false;
-  try { ok = !!window.AndroidBridge || localStorage.getItem(LOCK_KEY) === LOCK_HASH; } catch (e) {}
-  if (!ok) document.documentElement.className += ' locked';
+  var lock = null;
+  try {
+    var raw = window.AndroidBridge ? String(window.AndroidBridge.load() || '') : (localStorage.getItem('bible1year-state') || '');
+    lock = raw ? JSON.parse(raw).lock : null;
+  } catch (e) {}
+  if (!(lock && lock.on === false)) document.documentElement.className += ' locked';
 })();
 </script>
 <style>
@@ -93,7 +96,17 @@ html.locked .lock { display: flex; flex-direction: column; align-items: center; 
 .lock input:focus { border-color: var(--navy); }
 .lock button { width: 100%; max-width: 260px; height: 50px; margin-top: 10px; border-radius: 12px; background: var(--navy); color: #fff; font-size: 16px; font-weight: 800; }
 .lock .lock-err { min-height: 20px; margin-top: 10px; font-size: 13px; font-weight: 700; color: var(--danger); }
+.lock .lock-help { margin-top: 18px; max-width: 260px; font-size: 12px; line-height: 1.5; color: var(--muted); word-break: keep-all; }
 .lock.shake input { animation: shake .35s; }
+/* 설정: 비밀번호 */
+.check-row { display: flex; align-items: center; cursor: pointer; }
+.check-row input { flex: none; width: 24px; height: 24px; margin: 0 12px 0 0; accent-color: #1e2a43; }
+.pin-form { margin-top: 6px; }
+.pin-form .name-in { letter-spacing: .2em; }
+.pin-form .name-in::placeholder { letter-spacing: 0; }
+.pin-err { min-height: 18px; margin-top: 8px; font-size: 12.5px; font-weight: 700; color: var(--danger); }
+.pin-form .s-btns { margin-top: 8px; }
+.pin-form .btn-ghost, .pin-form .btn-check { height: 44px; }
 @keyframes shake { 20%, 60% { transform: translateX(-8px); } 40%, 80% { transform: translateX(8px); } }
 
 /* 아이폰·웹: 홈 화면에 추가 안내 */
@@ -272,9 +285,10 @@ footer { margin-top: 30px; padding-top: 20px; border-top: 1px solid var(--line);
   <img src="logo_full.png" alt="온양삼일교회">
   <h2>성경 1년 1독</h2>
   <p>비밀번호를 입력해 주세요</p>
-  <input type="password" id="lockIn" inputmode="numeric" maxlength="20" aria-label="비밀번호">
+  <input type="password" id="lockIn" inputmode="numeric" pattern="[0-9]*" maxlength="8" aria-label="비밀번호">
   <button type="submit">들어가기</button>
   <div class="lock-err" id="lockErr"></div>
+  <div class="lock-help">비밀번호를 바꿨다가 잊었다면 교회 공용 비밀번호로도 열 수 있어요.</div>
 </form>
 <div class="wrap">
   <div class="topbar">
@@ -377,13 +391,25 @@ footer { margin-top: 30px; padding-top: 20px; border-top: 1px solid var(--line);
   </div>
 
   <div class="set-row col">
+    <label class="check-row"><input type="checkbox" id="lockOn"><span class="set-key">비밀번호 사용<small id="lockInfo"></small></span></label>
+    <button class="link-btn" id="pinOpen">비밀번호 바꾸기</button>
+    <div class="pin-form" id="pinForm" hidden>
+      <input class="name-in" id="pin1" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" placeholder="새 비밀번호 (숫자 4~8자리)" autocomplete="off">
+      <input class="name-in" id="pin2" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" placeholder="한 번 더 입력" autocomplete="off">
+      <div class="pin-err" id="pinErr"></div>
+      <div class="s-btns"><button class="btn-ghost" id="pinCancel">취소</button><button class="btn-check" id="pinSave">저장</button></div>
+    </div>
+    <button class="link-btn" id="pinReset" hidden>교회 공용 비밀번호로 되돌리기</button>
+  </div>
+
+  <div class="set-row col">
     <div class="set-key">체크 기록<small id="setStat"></small></div>
     <button class="btn-danger-line" id="resetBtn">이 연도 체크 기록 초기화</button>
   </div>
 
   <div class="about">
     <img src="logo_full.png" alt="온양삼일교회">
-    <div>made by Park-seong-ok · <span id="appVer">v1.0.2</span></div>
+    <div>made by Park-seong-ok · <span id="appVer">v1.0.3</span></div>
   </div>
 </div>
 
@@ -591,12 +617,15 @@ function load() {
   try { raw = bridge ? String(bridge.load() || '') : (localStorage.getItem(STORE_KEY) || ''); } catch (e) { raw = ''; }
   try { s = raw ? JSON.parse(raw) : null; } catch (e) { s = null; }
   var y = defaultYear();
-  state = { v: 1, year: y, start: y + '-01-01', name: '', checks: {} };
+  state = { v: 1, year: y, start: y + '-01-01', name: '', checks: {}, lock: { on: true, hash: '' } };
   if (s && typeof s === 'object') {
     if (s.year >= 2000 && s.year <= 2100) state.year = s.year | 0;
     var st = parseISO(s.start);
     state.start = (st && st.getFullYear() === state.year) ? iso(st) : state.year + '-01-01';
     if (typeof s.name === 'string') state.name = s.name.slice(0, 12);
+    if (s.lock && typeof s.lock === 'object') {
+      state.lock = { on: s.lock.on !== false, hash: /^[0-9a-f]{64}$/.test(s.lock.hash || '') ? s.lock.hash : '' };
+    }
     if (s.checks && typeof s.checks === 'object') state.checks = s.checks;
   }
   readChecks();
@@ -905,6 +934,8 @@ function openSheet(d) {
   showLayer('sheet');
 }
 function openSettings() {
+  closePinForm();
+  renderLock();
   renderSettings();
   $('settings').scrollTop = 0;
   showLayer('settings');
@@ -1050,32 +1081,112 @@ if (!bridge) {
   try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
 }
 
-function sha256Hex(text) {
-  return crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)).then(function (buf) {
-    return Array.prototype.map.call(new Uint8Array(buf), function (b) { return ('0' + b.toString(16)).slice(-2); }).join('');
-  });
+/* ---------- 비밀번호 잠금 ---------- */
+// SHA-256 (앱·웹 어디서나 같은 결과가 나오도록 직접 계산)
+function sha256(text) {
+  var s = unescape(encodeURIComponent(text)), i, t;
+  var K = [0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5, 0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+    0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da, 0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+    0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85, 0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+    0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3, 0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2];
+  var H = [0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19];
+  var bytes = [];
+  for (i = 0; i < s.length; i++) bytes.push(s.charCodeAt(i));
+  var bits = bytes.length * 8;
+  bytes.push(0x80);
+  while (bytes.length % 64 !== 56) bytes.push(0);
+  bytes.push(0, 0, 0, 0, (bits >>> 24) & 255, (bits >>> 16) & 255, (bits >>> 8) & 255, bits & 255);
+  var W = [];
+  for (var off = 0; off < bytes.length; off += 64) {
+    for (t = 0; t < 16; t++) W[t] = (bytes[off + 4 * t] << 24) | (bytes[off + 4 * t + 1] << 16) | (bytes[off + 4 * t + 2] << 8) | bytes[off + 4 * t + 3];
+    for (t = 16; t < 64; t++) {
+      var x = W[t - 15], y = W[t - 2];
+      var s0 = ((x >>> 7) | (x << 25)) ^ ((x >>> 18) | (x << 14)) ^ (x >>> 3);
+      var s1 = ((y >>> 17) | (y << 15)) ^ ((y >>> 19) | (y << 13)) ^ (y >>> 10);
+      W[t] = (W[t - 16] + s0 + W[t - 7] + s1) | 0;
+    }
+    var a = H[0], b = H[1], c = H[2], d = H[3], e = H[4], f = H[5], g = H[6], h = H[7];
+    for (t = 0; t < 64; t++) {
+      var S1 = ((e >>> 6) | (e << 26)) ^ ((e >>> 11) | (e << 21)) ^ ((e >>> 25) | (e << 7));
+      var t1 = (h + S1 + ((e & f) ^ (~e & g)) + K[t] + W[t]) | 0;
+      var S0 = ((a >>> 2) | (a << 30)) ^ ((a >>> 13) | (a << 19)) ^ ((a >>> 22) | (a << 10));
+      var t2 = (S0 + ((a & b) ^ (a & c) ^ (b & c))) | 0;
+      h = g; g = f; f = e; e = (d + t1) | 0; d = c; c = b; b = a; a = (t1 + t2) | 0;
+    }
+    H[0] = (H[0] + a) | 0; H[1] = (H[1] + b) | 0; H[2] = (H[2] + c) | 0; H[3] = (H[3] + d) | 0;
+    H[4] = (H[4] + e) | 0; H[5] = (H[5] + f) | 0; H[6] = (H[6] + g) | 0; H[7] = (H[7] + h) | 0;
+  }
+  var hex = '';
+  for (i = 0; i < 8; i++) hex += ('0000000' + (H[i] >>> 0).toString(16)).slice(-8);
+  return hex;
 }
+function pinHash(pin) { return sha256('bible1year:' + pin); }
+function lockHash() { return (state.lock && state.lock.hash) || DEFAULT_LOCK; }
+
 $('lock').addEventListener('submit', function (e) {
   e.preventDefault();
-  var v = $('lockIn').value.trim();
+  var v = $('lockIn').value.replace(/\D/g, '');
   if (!v) return;
-  if (!(window.crypto && crypto.subtle)) { $('lockErr').textContent = '이 브라우저에서는 열 수 없어요. Safari나 크롬으로 열어 주세요.'; return; }
-  sha256Hex('bible1year:' + v).then(function (h) {
-    if (h === LOCK_HASH) {
-      try { localStorage.setItem(LOCK_KEY, h); } catch (err) {}
-      $('lockIn').blur();
-      document.documentElement.classList.remove('locked');
-      window.scrollTo(0, 0);
-    } else {
-      $('lockErr').textContent = '비밀번호가 맞지 않아요';
-      $('lockIn').value = '';
-      var f = $('lock'); f.classList.remove('shake'); void f.offsetWidth; f.classList.add('shake');
-    }
-  });
+  var h = pinHash(v);
+  // 직접 정한 비밀번호, 또는 교회 공용 비밀번호(잊었을 때)
+  if (h === lockHash() || h === DEFAULT_LOCK) {
+    $('lockIn').value = '';
+    $('lockErr').textContent = '';
+    $('lockIn').blur();
+    document.documentElement.classList.remove('locked');
+    window.scrollTo(0, 0);
+  } else {
+    $('lockErr').textContent = '비밀번호가 맞지 않아요';
+    $('lockIn').value = '';
+    var fm = $('lock'); fm.classList.remove('shake'); void fm.offsetWidth; fm.classList.add('shake');
+  }
+});
+
+function renderLock() {
+  var on = state.lock.on, custom = !!state.lock.hash;
+  $('lockOn').checked = on;
+  $('lockInfo').textContent = on
+    ? '열 때마다 물어요 · ' + (custom ? '직접 정한 비밀번호' : '교회 공용 비밀번호')
+    : '꺼짐 · 비밀번호 없이 바로 열려요';
+  $('pinReset').hidden = !custom;
+}
+function closePinForm() {
+  $('pinForm').hidden = true;
+  $('pinOpen').hidden = false;
+  $('pin1').value = ''; $('pin2').value = ''; $('pinErr').textContent = '';
+}
+$('lockOn').addEventListener('change', function () {
+  state.lock.on = this.checked;
+  save();
+  renderLock();
+  toast(this.checked ? '다음에 열 때부터 비밀번호를 물어요' : '비밀번호를 껐어요');
+});
+$('pinOpen').addEventListener('click', function () {
+  $('pinForm').hidden = false;
+  $('pinOpen').hidden = true;
+  $('pin1').focus();
+});
+$('pinCancel').addEventListener('click', closePinForm);
+$('pinSave').addEventListener('click', function () {
+  var p1 = $('pin1').value, p2 = $('pin2').value;
+  if (!/^\d{4,8}$/.test(p1)) { $('pinErr').textContent = '숫자 4~8자리로 정해 주세요'; return; }
+  if (p1 !== p2) { $('pinErr').textContent = '두 번 입력한 비밀번호가 달라요'; return; }
+  state.lock = { on: true, hash: pinHash(p1) };
+  save();
+  closePinForm();
+  renderLock();
+  toast('비밀번호를 바꿨어요');
+});
+$('pinReset').addEventListener('click', function () {
+  state.lock.hash = '';
+  save();
+  renderLock();
+  toast('교회 공용 비밀번호로 되돌렸어요');
 });
 
 try { if (bridge && bridge.version) $('appVer').textContent = 'v' + bridge.version(); } catch (e) {}
 setupInstallHint();
+if (document.documentElement.classList.contains('locked')) setTimeout(function () { try { $('lockIn').focus(); } catch (e) {} }, 300);
 load();
 buildPlan();
 now = computeNow();
