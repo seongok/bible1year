@@ -1,0 +1,9 @@
+# 빌드 결과물 (build.ps1 이 다시 만듦)
+build/
+dist/
+
+# 앱 서명 키 — 절대 GitHub 에 올리면 안 됩니다
+signing/
+*.jks
+*.keystore
+*password*.txt

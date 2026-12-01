@@ -1,0 +1,17 @@
+{
+  "name": "성경 1년 1독 · 온양삼일교회",
+  "short_name": "성경 1년 1독",
+  "description": "하루 4장 · 월~토 읽기 · 주일은 쉼. 1년 동안 성경 66권 1,189장을 함께 읽어요.",
+  "lang": "ko",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#ffffff",
+  "theme_color": "#ffffff",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
