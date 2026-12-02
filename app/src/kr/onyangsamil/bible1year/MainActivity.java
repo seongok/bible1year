@@ -7,10 +7,12 @@ import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
 import android.graphics.Typeface;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.provider.Settings;
 import android.util.TypedValue;
 import android.view.View;
 import android.webkit.JavascriptInterface;
@@ -26,6 +28,8 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import org.json.JSONObject;
+
 import java.io.PrintWriter;
 import java.io.StringWriter;
 
@@ -40,6 +44,8 @@ public class MainActivity extends Activity {
     private static final String START_PAGE = "file:///android_asset/index.html";
     private static final int BG = 0xFFFFFFFF;
     private static final int NAVY = 0xFF1E2A43;
+    private static final String PERM_NOTIF = "android.permission.POST_NOTIFICATIONS";
+    private static final int REQ_NOTIF = 7;
 
     private WebView web;
     private SharedPreferences prefs;
@@ -145,6 +151,29 @@ public class MainActivity extends Activity {
                 if (!"\"y\"".equals(value)) MainActivity.super.onBackPressed();
             }
         });
+    }
+
+    // 안드로이드 13 이상: 알림 허용 창의 결과를 화면에 알려줍니다.
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode != REQ_NOTIF || web == null) return;
+        boolean granted = grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED;
+        web.evaluateJavascript("window.onAlarmPermission && window.onAlarmPermission(" + granted + ")", null);
+    }
+
+    private void openNotificationSettings() {
+        Intent i;
+        if (Build.VERSION.SDK_INT >= 26) {
+            i = new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName());
+        } else {
+            i = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName()));
+        }
+        try {
+            startActivity(i);
+        } catch (Exception e) {
+            Toast.makeText(this, "휴대폰 설정 > 애플리케이션에서 알림을 켜 주세요", Toast.LENGTH_LONG).show();
+        }
     }
 
     @Override
@@ -281,6 +310,53 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public String version() {
             return versionName(MainActivity.this);
+        }
+
+        /**
+         * 말씀 알람 저장: {"on":true,"time":"07:00","plan":{...}}
+         * 돌려주는 값: ok · ask(알림 허용 창을 띄움) · off(휴대폰에서 이 앱 알림이 꺼짐) · error
+         */
+        @JavascriptInterface
+        public String setAlarm(String json) {
+            try {
+                JSONObject o = new JSONObject(json);
+                String time = o.optString("time", "07:00");
+                int h = Integer.parseInt(time.substring(0, 2));
+                int m = Integer.parseInt(time.substring(3, 5));
+                JSONObject plan = o.optJSONObject("plan");
+                Reminder.save(MainActivity.this, o.optBoolean("on", false), h, m, plan == null ? null : plan.toString());
+                Reminder.schedule(MainActivity.this);
+            } catch (Exception e) {
+                return "error";
+            }
+            if (!Reminder.isOn(MainActivity.this)) return "ok";
+            if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(PERM_NOTIF) != PackageManager.PERMISSION_GRANTED) {
+                runOnUiThread(new Runnable() {
+                    @Override
+                    public void run() {
+                        requestPermissions(new String[]{PERM_NOTIF}, REQ_NOTIF);
+                    }
+                });
+                return "ask";
+            }
+            return Reminder.notificationsEnabled(MainActivity.this) ? "ok" : "off";
+        }
+
+        /** 진도표가 바뀌었거나 앱을 열 때: 날짜별 알림 내용을 새로 받고 알람을 다시 예약 */
+        @JavascriptInterface
+        public void updatePlan(String planJson) {
+            Reminder.savePlan(MainActivity.this, planJson);
+            Reminder.schedule(MainActivity.this);
+        }
+
+        @JavascriptInterface
+        public void openNotifSettings() {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    openNotificationSettings();
+                }
+            });
         }
     }
 

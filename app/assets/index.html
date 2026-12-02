@@ -107,6 +107,14 @@ html.locked .lock { display: flex; flex-direction: column; align-items: center; 
 .pin-err { min-height: 18px; margin-top: 8px; font-size: 12.5px; font-weight: 700; color: var(--danger); }
 .pin-form .s-btns { margin-top: 8px; }
 .pin-form .btn-ghost, .pin-form .btn-check { height: 44px; }
+/* 설정: 알람 · 저장 */
+.alarm-time { display: flex; align-items: center; justify-content: space-between; margin-top: 12px; padding-left: 36px; transition: opacity .2s; }
+.alarm-time.is-off { opacity: .45; }
+.btn-save { display: block; width: 100%; height: 52px; margin-top: 20px; border-radius: 14px; background: var(--navy); color: #fff; font-size: 16px; font-weight: 800; }
+.btn-save:active { opacity: .88; }
+.saved-pop { position: fixed; left: 50%; top: 46%; z-index: 30; display: flex; flex-direction: column; align-items: center; min-width: 210px; padding: 22px 28px 20px; border-radius: 18px; border: 1.5px solid rgba(230, 201, 143, .55); background: rgba(30, 42, 67, .97); color: #fff; font-size: 17px; font-weight: 800; box-shadow: 0 14px 40px rgba(16, 28, 56, .45); opacity: 0; visibility: hidden; transform: translate(-50%, -50%) scale(.92); transition: opacity .2s, transform .22s, visibility .22s; pointer-events: none; }
+.saved-pop.show { opacity: 1; visibility: visible; transform: translate(-50%, -50%) scale(1); }
+.saved-pop svg { width: 38px; height: 38px; margin-bottom: 10px; color: var(--gold-light); }
 @keyframes shake { 20%, 60% { transform: translateX(-8px); } 40%, 80% { transform: translateX(8px); } }
 
 /* 아이폰·웹: 홈 화면에 추가 안내 */
@@ -390,6 +398,14 @@ footer { margin-top: 30px; padding-top: 20px; border-top: 1px solid var(--line);
     <input class="name-in" id="nameIn" type="text" maxlength="12" placeholder="이름" autocomplete="off">
   </div>
 
+  <div class="set-row col" id="alarmRow" hidden>
+    <label class="check-row"><input type="checkbox" id="alarmOn"><span class="set-key">말씀 알람<small id="alarmInfo"></small></span></label>
+    <div class="alarm-time" id="alarmTimeRow">
+      <div class="set-key">알람 시간</div>
+      <label class="date-btn"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8.5" r="6"/><path d="M8 5.2v3.5l2.3 1.4M3 2.2 1.6 3.5M13 2.2l1.4 1.3"/></svg><span id="alarmLabel">오전 7:00</span><input type="time" id="alarmTime" value="07:00" aria-label="알람 시간"></label>
+    </div>
+  </div>
+
   <div class="set-row col">
     <label class="check-row"><input type="checkbox" id="lockOn"><span class="set-key">비밀번호 사용<small id="lockInfo"></small></span></label>
     <button class="link-btn" id="pinOpen">비밀번호 바꾸기</button>
@@ -407,9 +423,11 @@ footer { margin-top: 30px; padding-top: 20px; border-top: 1px solid var(--line);
     <button class="btn-danger-line" id="resetBtn">이 연도 체크 기록 초기화</button>
   </div>
 
+  <button class="btn-save" id="setSave">저장</button>
+
   <div class="about">
     <img src="logo_full.png" alt="온양삼일교회">
-    <div>made by Park-seong-ok · <span id="appVer">v1.0.3</span></div>
+    <div>made by Park-seong-ok · <span id="appVer">v1.0.4</span></div>
   </div>
 </div>
 
@@ -421,6 +439,21 @@ footer { margin-top: 30px; padding-top: 20px; border-top: 1px solid var(--line);
     <button class="btn-ghost" id="cNo">취소</button>
     <button class="btn-danger" id="cYes">모두 지우기</button>
   </div>
+</div>
+
+<div class="sheet" id="notice" role="dialog" aria-modal="true">
+  <div class="grabber"></div>
+  <div class="confirm-title" id="nTitle"></div>
+  <p class="confirm-text" id="nText"></p>
+  <div class="s-btns">
+    <button class="btn-ghost" id="nClose">닫기</button>
+    <button class="btn-check" id="nOpen">알림 설정 열기</button>
+  </div>
+</div>
+
+<div class="saved-pop" id="savedPop" role="status" aria-live="polite">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M7.5 12.4 10.6 15.4 16.6 9"/></svg>
+  <span id="savedText">저장되었습니다</span>
 </div>
 
 <div class="toast" id="toast"></div>
@@ -617,7 +650,8 @@ function load() {
   try { raw = bridge ? String(bridge.load() || '') : (localStorage.getItem(STORE_KEY) || ''); } catch (e) { raw = ''; }
   try { s = raw ? JSON.parse(raw) : null; } catch (e) { s = null; }
   var y = defaultYear();
-  state = { v: 1, year: y, start: y + '-01-01', name: '', checks: {}, lock: { on: true, hash: '' } };
+  state = { v: 1, year: y, start: y + '-01-01', name: '', checks: {}, lock: { on: true, hash: '' },
+    alarm: { on: false, time: '07:00' }, view: null };
   if (s && typeof s === 'object') {
     if (s.year >= 2000 && s.year <= 2100) state.year = s.year | 0;
     var st = parseISO(s.start);
@@ -626,6 +660,10 @@ function load() {
     if (s.lock && typeof s.lock === 'object') {
       state.lock = { on: s.lock.on !== false, hash: /^[0-9a-f]{64}$/.test(s.lock.hash || '') ? s.lock.hash : '' };
     }
+    if (s.alarm && typeof s.alarm === 'object') {
+      state.alarm = { on: s.alarm.on === true, time: /^([01]\d|2[0-3]):[0-5]\d$/.test(s.alarm.time || '') ? s.alarm.time : '07:00' };
+    }
+    if (s.view && typeof s.view.m === 'number' && typeof s.view.at === 'number') state.view = { m: s.view.m, at: s.view.at };
     if (s.checks && typeof s.checks === 'object') state.checks = s.checks;
   }
   readChecks();
@@ -691,6 +729,15 @@ function monthIndexOf(dt) {
   return -1;
 }
 function monthOfDay(d) { for (var i = 0; i < plan.months.length; i++) if (d >= plan.months[i].from && d <= plan.months[i].to) return i; return 0; }
+// 고른 달은 기억해 두고, 실제 달력의 달이 바뀌면(예: 3월 1일이 되면) 그 달을 새로 보여줍니다.
+function realMonthKey() { var t = todayDate(); return t.getFullYear() * 12 + t.getMonth(); }
+function pickMonth() {
+  var v = state.view;
+  if (v && v.at === realMonthKey()) {
+    for (var i = 0; i < plan.months.length; i++) if (plan.months[i].key === v.m) return i;
+  }
+  return defaultMonth();
+}
 function defaultMonth() {
   if (now.mode === 'before') return 0;
   if (now.mode === 'buffer' || now.mode === 'over') return plan.months.length - 1;
@@ -878,9 +925,10 @@ function renderAll(animate) {
 function rebuild() {
   buildPlan();
   now = computeNow();
-  selMonth = defaultMonth();
+  selMonth = pickMonth();
   renderGrid(true);
   renderAll(false);
+  syncAlarmPlan();
 }
 
 /* ---------- 동작 ---------- */
@@ -936,6 +984,8 @@ function openSheet(d) {
 function openSettings() {
   closePinForm();
   renderLock();
+  draftAlarm = { on: state.alarm.on, time: state.alarm.time };   // 알람은 [저장]을 눌러야 적용
+  renderAlarm();
   renderSettings();
   $('settings').scrollTop = 0;
   showLayer('settings');
@@ -959,9 +1009,10 @@ window.refreshToday = function () {
   var r = computeNow();
   if (!now.t || r.t.getTime() !== now.t.getTime()) {
     now = r;
-    selMonth = defaultMonth();
+    selMonth = pickMonth();
     renderGrid(false);
     renderAll(false);
+    syncAlarmPlan();
   }
 };
 
@@ -975,6 +1026,8 @@ $('months').addEventListener('click', function (e) {
   var cell = e.target.closest('[data-month]');
   if (!cell) return;
   selMonth = parseInt(cell.getAttribute('data-month'), 10);
+  state.view = { m: plan.months[selMonth].key, at: realMonthKey() };
+  save();
   renderMonths();
   renderGrid(true);
 });
@@ -1184,15 +1237,106 @@ $('pinReset').addEventListener('click', function () {
   toast('교회 공용 비밀번호로 되돌렸어요');
 });
 
+/* ---------- 말씀 알람 (안드로이드 앱) ---------- */
+var draftAlarm = null;
+var savedTimer = 0;
+
+function alarmSupported() { return !!(bridge && bridge.setAlarm); }
+function fmtTime(t) {
+  var h = parseInt(t.slice(0, 2), 10), m = t.slice(3, 5);
+  return (h < 12 ? '오전 ' : '오후 ') + (h % 12 === 0 ? 12 : h % 12) + ':' + m;
+}
+
+// 오늘부터 이 해 진도가 끝나는 날까지, 날짜별로 알림에 쓸 내용을 만들어 앱(자바)에 넘깁니다.
+// 앱은 알람 시각에 그날 내용을 보고, 체크 기록을 확인해서 알림을 띄웁니다.
+//   d: 읽는 날 (이미 체크했으면 알리지 않음) · s: 주일 · e: 보충 기간 (밀린 말씀이 있을 때만) · b: 시작 전
+function alarmPlan() {
+  var days = {}, d = todayDate(), n = 0;
+  for (; d <= plan.end && n < 430; d = addDays(d, 1), n++) {
+    var key = iso(d), k = plan.index[key];
+    if (d < plan.first) days[key] = ['b', 0, 0, '성경 1년 1독 · D-' + daysBetween(d, plan.first), md(plan.first) + '부터 시작해요 · 첫 말씀 ' + longLabel(1)];
+    else if (k) days[key] = ['d', k, k - 1, '오늘의 말씀 · ' + k + '일차', longLabel(k)];
+    else if (d < plan.last) days[key] = ['s', 0, plan.index[iso(addDays(d, -1))] || 0, '주일 · 쉼과 보충의 날', '밀린 말씀 {n}일을 채워 보세요'];
+    else days[key] = ['e', 0, DAYS, '보충 기간', '아직 읽지 않은 말씀 {n}일이 남았어요'];
+  }
+  return { year: state.year, days: days };
+}
+// 진도표가 바뀌었거나 앱을 열 때 알람 내용을 새로 맞춤
+function syncAlarmPlan() {
+  if (!alarmSupported() || !state.alarm.on || !bridge.updatePlan) return;
+  try { bridge.updatePlan(JSON.stringify(alarmPlan())); } catch (e) {}
+}
+function applyAlarm() {
+  if (!alarmSupported()) return '';
+  try { return String(bridge.setAlarm(JSON.stringify({ on: state.alarm.on, time: state.alarm.time, plan: alarmPlan() })) || ''); }
+  catch (e) { return 'error'; }
+}
+
+function renderAlarm() {
+  if (!alarmSupported()) { $('alarmRow').hidden = true; return; }
+  $('alarmRow').hidden = false;
+  $('alarmOn').checked = draftAlarm.on;
+  $('alarmTime').value = draftAlarm.time;
+  $('alarmLabel').textContent = fmtTime(draftAlarm.time);
+  $('alarmInfo').textContent = draftAlarm.on
+    ? '매일 ' + fmtTime(draftAlarm.time) + '에 오늘 읽을 말씀을 알려 드려요'
+    : '꺼짐 · 켜면 정한 시간에 알려 드려요';
+  $('alarmTimeRow').classList.toggle('is-off', !draftAlarm.on);
+}
+$('alarmOn').addEventListener('change', function () { draftAlarm.on = this.checked; renderAlarm(); });
+function onAlarmTime() {
+  if (/^([01]\d|2[0-3]):[0-5]\d/.test(this.value || '')) { draftAlarm.time = this.value.slice(0, 5); renderAlarm(); }
+}
+$('alarmTime').addEventListener('change', onAlarmTime);
+$('alarmTime').addEventListener('input', onAlarmTime);
+
+function showSaved(msg) {
+  $('savedText').textContent = msg;
+  var p = $('savedPop');
+  p.classList.add('show');
+  clearTimeout(savedTimer);
+  savedTimer = setTimeout(function () { p.classList.remove('show'); }, 1500);
+}
+function showNotice(title, text) {
+  $('nTitle').textContent = title;
+  $('nText').textContent = text;
+  $('nOpen').hidden = !(bridge && bridge.openNotifSettings);
+  showLayer('notice');
+}
+var NOTIF_OFF_TEXT = '알림이 꺼져 있으면 알람이 울리지 않아요. [알림 설정 열기]에서 이 앱의 알림을 켜 주세요.';
+$('nClose').addEventListener('click', hideLayer);
+$('nOpen').addEventListener('click', function () {
+  hideLayer();
+  try { bridge.openNotifSettings(); } catch (e) {}
+});
+// 안드로이드 13 이상: 알림 허용 창에서 고른 결과를 앱이 알려줍니다.
+window.onAlarmPermission = function (granted) {
+  if (granted) toast('알람이 켜졌어요 · 매일 ' + fmtTime(state.alarm.time));
+  else showNotice('알림이 꺼져 있어요', NOTIF_OFF_TEXT);
+};
+
+// [저장]: 설정을 저장하고, "저장되었습니다"를 띄우며 설정 창을 닫습니다.
+$('setSave').addEventListener('click', function () {
+  if (draftAlarm) state.alarm = { on: draftAlarm.on, time: draftAlarm.time };
+  state.name = state.name.trim();
+  save();
+  var status = applyAlarm();
+  hideLayer();
+  renderHeader();
+  showSaved('저장되었습니다');
+  if (state.alarm.on && status === 'off') setTimeout(function () { showNotice('알림이 꺼져 있어요', NOTIF_OFF_TEXT); }, 1600);
+});
+
 try { if (bridge && bridge.version) $('appVer').textContent = 'v' + bridge.version(); } catch (e) {}
 setupInstallHint();
 if (document.documentElement.classList.contains('locked')) setTimeout(function () { try { $('lockIn').focus(); } catch (e) {} }, 300);
 load();
 buildPlan();
 now = computeNow();
-selMonth = defaultMonth();
+selMonth = pickMonth();
 renderGrid(false);
 renderAll(false);
+syncAlarmPlan();
 </script>
 </body>
 </html>
