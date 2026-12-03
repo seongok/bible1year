@@ -2,6 +2,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="kr.onyangsamil.bible1year">
 
+    <!-- 앱 안에서 대한성서공회 본문 보기 -->
+    <uses-permission android:name="android.permission.INTERNET" />
     <!-- 말씀 알람: 알림 표시, 정해진 시각 알람, 휴대폰을 다시 켠 뒤 알람 다시 예약 -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />
@@ -27,6 +29,12 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <activity
+            android:name=".ReaderActivity"
+            android:exported="false"
+            android:screenOrientation="portrait"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode|density|fontScale" />
 
         <receiver
             android:name=".ReminderReceiver"

@@ -427,7 +427,7 @@ footer { margin-top: 30px; padding-top: 20px; border-top: 1px solid var(--line);
 
   <div class="about">
     <img src="logo_full.png" alt="온양삼일교회">
-    <div>made by Park-seong-ok · <span id="appVer">v1.0.4</span></div>
+    <div>made by Park-seong-ok · <span id="appVer">v1.0.5</span></div>
   </div>
 </div>
 
@@ -882,8 +882,8 @@ function renderSheet() {
   $('sTitle').textContent = title;
   $('sTitle').classList.toggle('long', title.length > 16);
   $('sSub').textContent = '오늘의 분량 ' + chapCount(d) + '장 · 진도표 표기 ' + shortLabel(d);
-  $('sChaps').innerHTML = dayChapters(d).map(function (ch) {
-    return '<button class="chap" data-b="' + ch[0] + '" data-c="' + ch[1] + '">' + BOOKS[ch[0]][0] + ' ' + ch[1] + LINK_SVG + '</button>';
+  $('sChaps').innerHTML = dayChapters(d).map(function (ch, i) {
+    return '<button class="chap" data-i="' + i + '">' + BOOKS[ch[0]][0] + ' ' + ch[1] + LINK_SVG + '</button>';
   }).join('');
   $('sIntros').innerHTML = segments(d).map(function (s) {
     return '<div class="intro"><b>' + BOOKS[s.b][1] + '</b><p>' + BOOKS[s.b][4] + '</p></div>';
@@ -959,7 +959,31 @@ function openChapter(b, c) {
   if (bridge && bridge.openUrl) bridge.openUrl(url);
   else window.open(url, '_blank');
 }
-function openReading(d) { var ch = dayChapters(d)[0]; openChapter(ch[0], ch[1]); }
+// 안드로이드 앱: 앱 안의 본문 보기 화면으로 (그날 장들을 이전·다음으로 넘기고, 마지막 장에서 읽음 체크)
+// 웹(아이폰): 지금처럼 대한성서공회 페이지를 새 창으로
+function openReader(d, idx) {
+  var chs = dayChapters(d);
+  idx = Math.max(0, Math.min(idx || 0, chs.length - 1));
+  if (bridge && bridge.openReader) {
+    try {
+      bridge.openReader(JSON.stringify({
+        day: d, index: idx, done: !!checked[d], sub: md(plan.dates[d]) + ' · ' + d + '일차',
+        chapters: chs.map(function (ch) {
+          return { title: BOOKS[ch[0]][1] + ' ' + ch[1] + '장', url: READ_URL + BOOKS[ch[0]][3] + '&chap=' + ch[1] };
+        })
+      }));
+      return;
+    } catch (e) {}
+  }
+  openChapter(chs[idx][0], chs[idx][1]);
+}
+function openReading(d) { openReader(d, 0); }
+// 본문 보기 화면에서 '읽음 체크'를 누르고 돌아왔을 때
+window.onReaderDone = function (d) {
+  if (!(d >= 1 && d <= DAYS) || checked[d]) return;
+  toggle(d);
+  if (!$('toast').classList.contains('show')) toast(d + '일차 읽음 체크했어요');
+};
 
 function showLayer(id) {
   if (openLayer && openLayer !== id) $(openLayer).classList.remove('show');
@@ -1037,8 +1061,8 @@ $('featured').addEventListener('click', function (e) {
   openSheet(d);
 });
 $('sChaps').addEventListener('click', function (e) {
-  var b = e.target.closest('[data-b]');
-  if (b) openChapter(parseInt(b.getAttribute('data-b'), 10), parseInt(b.getAttribute('data-c'), 10));
+  var b = e.target.closest('[data-i]');
+  if (b) openReader(sheetDay, parseInt(b.getAttribute('data-i'), 10));
 });
 $('backdrop').addEventListener('click', hideLayer);
 Array.prototype.forEach.call(document.querySelectorAll('[data-close]'), function (b) { b.addEventListener('click', hideLayer); });

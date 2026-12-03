@@ -28,6 +28,7 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.PrintWriter;
@@ -46,6 +47,7 @@ public class MainActivity extends Activity {
     private static final int NAVY = 0xFF1E2A43;
     private static final String PERM_NOTIF = "android.permission.POST_NOTIFICATIONS";
     private static final int REQ_NOTIF = 7;
+    private static final int REQ_READER = 8;
 
     private WebView web;
     private SharedPreferences prefs;
@@ -160,6 +162,15 @@ public class MainActivity extends Activity {
         if (requestCode != REQ_NOTIF || web == null) return;
         boolean granted = grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED;
         web.evaluateJavascript("window.onAlarmPermission && window.onAlarmPermission(" + granted + ")", null);
+    }
+
+    // 본문 보기 화면에서 '읽음 체크'를 누르고 돌아오면 그날을 체크합니다.
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode != REQ_READER || resultCode != RESULT_OK || data == null || web == null) return;
+        int day = data.getIntExtra(ReaderActivity.RESULT_DAY, 0);
+        if (day > 0) web.evaluateJavascript("window.onReaderDone && window.onReaderDone(" + day + ")", null);
     }
 
     private void openNotificationSettings() {
@@ -340,6 +351,40 @@ public class MainActivity extends Activity {
                 return "ask";
             }
             return Reminder.notificationsEnabled(MainActivity.this) ? "ok" : "off";
+        }
+
+        /**
+         * 본문 보기 화면 열기: {"day":1,"index":0,"done":false,"sub":"1월 1일 (금) · 1일차",
+         *  "chapters":[{"title":"창세기 1장","url":"https://www.bskorea.or.kr/..."}, ...]}
+         */
+        @JavascriptInterface
+        public void openReader(final String json) {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        JSONObject o = new JSONObject(json);
+                        JSONArray chs = o.getJSONArray("chapters");
+                        String[] titles = new String[chs.length()];
+                        String[] urls = new String[chs.length()];
+                        for (int i = 0; i < chs.length(); i++) {
+                            JSONObject c = chs.getJSONObject(i);
+                            titles[i] = c.getString("title");
+                            urls[i] = c.getString("url");
+                        }
+                        Intent i = new Intent(MainActivity.this, ReaderActivity.class)
+                                .putExtra(ReaderActivity.EXTRA_TITLES, titles)
+                                .putExtra(ReaderActivity.EXTRA_URLS, urls)
+                                .putExtra(ReaderActivity.EXTRA_INDEX, o.optInt("index", 0))
+                                .putExtra(ReaderActivity.EXTRA_DAY, o.optInt("day", 0))
+                                .putExtra(ReaderActivity.EXTRA_DONE, o.optBoolean("done", false))
+                                .putExtra(ReaderActivity.EXTRA_SUB, o.optString("sub", ""));
+                        startActivityForResult(i, REQ_READER);
+                    } catch (Exception e) {
+                        Toast.makeText(MainActivity.this, "본문을 열지 못했어요", Toast.LENGTH_SHORT).show();
+                    }
+                }
+            });
         }
 
         /** 진도표가 바뀌었거나 앱을 열 때: 날짜별 알림 내용을 새로 받고 알람을 다시 예약 */
