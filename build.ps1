@@ -1,7 +1,7 @@
 # Builds dist\Bible1Year.apk without Gradle (aapt2 + javac + d8 + zipalign + apksigner).
 # Usage:  powershell -NoProfile -ExecutionPolicy Bypass -File E:\Bible1Year\build.ps1 [-VersionCode 2 -VersionName 1.1]
 # Raise -VersionCode for every release you hand out, so phones accept it as an update.
-param([int]$VersionCode = 6, [string]$VersionName = '1.0.5')
+param([int]$VersionCode = 7, [string]$VersionName = '1.0.6')
 $ErrorActionPreference = 'Stop'
 
 $here = $PSScriptRoot

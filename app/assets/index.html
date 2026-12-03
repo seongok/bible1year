@@ -84,6 +84,18 @@ button { font: inherit; color: inherit; border: 0; background: none; padding: 0;
 .set-btn { display: inline-flex; align-items: center; height: 34px; padding: 0 12px 0 10px; border-radius: 99px; border: 1px solid var(--line); background: #fff; color: var(--navy); font-size: 13px; font-weight: 700; }
 .set-btn:active { background: var(--cream); }
 .set-btn svg { width: 17px; height: 17px; margin-right: 5px; }
+.top-actions { display: flex; align-items: center; }
+.top-actions .set-btn + .set-btn { margin-left: 6px; }
+
+/* 사용법 */
+.help-list { list-style: none; margin: 10px 0 0; padding: 0; }
+.help-item { display: flex; align-items: flex-start; padding: 13px 0; border-bottom: 1px solid var(--line); }
+.help-item:last-child { border-bottom: 0; }
+.help-no { flex: none; display: flex; align-items: center; justify-content: center; width: 26px; height: 26px; margin: 1px 12px 0 0; border-radius: 50%; background: var(--navy); color: #fff; font-size: 13px; font-weight: 800; }
+.help-item b { display: block; font-size: 15px; font-weight: 800; color: var(--navy-ink); }
+.help-item p { margin: 3px 0 0; font-size: 14px; line-height: 1.62; color: var(--txt-2); word-break: keep-all; }
+.help-item em { font-style: normal; font-weight: 800; color: var(--gold-ink); white-space: nowrap; }
+.help-note { margin-top: 6px; padding: 11px 13px; border-radius: 11px; background: var(--cream); border: 1px solid var(--line); font-size: 12.5px; line-height: 1.6; color: var(--sub); word-break: keep-all; }
 
 /* 비밀번호 화면 */
 .lock { display: none; }
@@ -304,7 +316,10 @@ footer { margin-top: 30px; padding-top: 20px; border-top: 1px solid var(--line);
       <img class="brand-mark" src="logo_mark.png" alt="">
       <img class="brand-name" src="logo_name.png" alt="온양삼일교회">
     </div>
+    <div class="top-actions">
+    <button class="set-btn" id="openHelp" aria-label="사용법"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.2"/><path d="M9.5 9.4a2.6 2.6 0 0 1 5 .9c0 1.8-2.5 2.2-2.5 3.8"/><circle cx="12" cy="17.2" r=".7" fill="currentColor"/></svg>사용법</button>
     <button class="set-btn" id="openSet" aria-label="설정"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>설정</button>
+    </div>
   </div>
 
   <section class="install" id="install" hidden>
@@ -427,7 +442,7 @@ footer { margin-top: 30px; padding-top: 20px; border-top: 1px solid var(--line);
 
   <div class="about">
     <img src="logo_full.png" alt="온양삼일교회">
-    <div>made by Park-seong-ok · <span id="appVer">v1.0.5</span></div>
+    <div>made by Park-seong-ok · <span id="appVer">v1.0.6</span></div>
   </div>
 </div>
 
@@ -439,6 +454,16 @@ footer { margin-top: 30px; padding-top: 20px; border-top: 1px solid var(--line);
     <button class="btn-ghost" id="cNo">취소</button>
     <button class="btn-danger" id="cYes">모두 지우기</button>
   </div>
+</div>
+
+<div class="sheet" id="help" role="dialog" aria-modal="true">
+  <div class="grabber"></div>
+  <button class="close" data-close aria-label="닫기"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M1 1l10 10M11 1 1 11"/></svg></button>
+  <div class="set-title">사용법</div>
+  <p class="set-desc">하루 4장 · 월~토 읽기 · 주일은 쉼. 이렇게 쓰시면 돼요.</p>
+  <ol class="help-list" id="helpList"></ol>
+  <div class="help-note" id="helpNote"></div>
+  <button class="btn-save" id="helpOk">확인</button>
 </div>
 
 <div class="sheet" id="notice" role="dialog" aria-modal="true">
@@ -651,7 +676,7 @@ function load() {
   try { s = raw ? JSON.parse(raw) : null; } catch (e) { s = null; }
   var y = defaultYear();
   state = { v: 1, year: y, start: y + '-01-01', name: '', checks: {}, lock: { on: true, hash: '' },
-    alarm: { on: false, time: '07:00' }, view: null };
+    alarm: { on: false, time: '07:00' }, view: null, helpSeen: false };
   if (s && typeof s === 'object') {
     if (s.year >= 2000 && s.year <= 2100) state.year = s.year | 0;
     var st = parseISO(s.start);
@@ -664,6 +689,7 @@ function load() {
       state.alarm = { on: s.alarm.on === true, time: /^([01]\d|2[0-3]):[0-5]\d$/.test(s.alarm.time || '') ? s.alarm.time : '07:00' };
     }
     if (s.view && typeof s.view.m === 'number' && typeof s.view.at === 'number') state.view = { m: s.view.m, at: s.view.at };
+    if (s.helpSeen === true) state.helpSeen = true;
     if (s.checks && typeof s.checks === 'object') state.checks = s.checks;
   }
   readChecks();
@@ -1212,6 +1238,7 @@ $('lock').addEventListener('submit', function (e) {
     $('lockIn').blur();
     document.documentElement.classList.remove('locked');
     window.scrollTo(0, 0);
+    maybeShowHelp();
   } else {
     $('lockErr').textContent = '비밀번호가 맞지 않아요';
     $('lockIn').value = '';
@@ -1351,6 +1378,52 @@ $('setSave').addEventListener('click', function () {
   if (state.alarm.on && status === 'off') setTimeout(function () { showNotice('알림이 꺼져 있어요', NOTIF_OFF_TEXT); }, 1600);
 });
 
+/* ---------- 사용법 ---------- */
+function helpItems() {
+  var app = !!(bridge && bridge.openReader);   // 안드로이드 앱
+  var ios = /iPhone|iPad|iPod/.test(navigator.userAgent || '') || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  var items = [
+    ['오늘의 말씀', '첫 화면의 크림색 카드에 오늘 읽을 곳이 나와요. 하루 4장씩 월~토에 읽고, 주일은 쉬면서 밀린 분량을 채워요.'],
+    app
+      ? ['말씀 읽기', '<em>[말씀 읽기]</em>를 누르면 앱 안에서 개역개정 본문이 열려요. <em>[다음 장 ▶]</em>으로 넘기고, 마지막 장에서 <em>[✓ 읽음 체크]</em>를 누르면 끝! 글자가 작으면 위쪽 <em>[가+]</em>를 누르세요.']
+      : ['말씀 읽기', '<em>[말씀 읽기]</em>를 누르면 대한성서공회 개역개정 본문이 새 창으로 열려요. 다 읽고 돌아와서 체크하세요.'],
+    ['체크하기', '날짜 카드 아래 <em>☐ 체크</em>를 누르면 <em>완료</em>로 바뀌어요. 잘못 눌렀으면 한 번 더 누르면 취소돼요. 카드를 누르면 장별 바로가기·책 소개·묵상 질문이 나와요.'],
+    ['밀린 말씀', '지난 날 중 체크하지 않은 날은 <em>보충</em>으로 표시돼요. 남색 카드의 <em>밀린 말씀 ○일 ›</em>을 누르면 가장 먼저 밀린 날로 가요.'],
+    ['달 보기', '<em>1월~12월</em> 버튼으로 다른 달을 볼 수 있어요. 고른 달은 기억하고, 새 달이 되면 그 달을 먼저 보여줘요.']
+  ];
+  if (app) {
+    items.push(['말씀 알람', '<em>설정 → 말씀 알람</em>을 켜고 시간을 고른 뒤 <em>[저장]</em>을 누르세요. 매일 그 시간에 오늘 읽을 말씀을 알려 드려요. 이미 읽은 날은 알리지 않아요.']);
+  } else {
+    items.push(['홈 화면에 추가', ios
+      ? 'Safari의 공유 버튼 → <em>\'홈 화면에 추가\'</em>를 누르면 앱처럼 쓸 수 있어요. 그다음부터는 홈 화면 아이콘으로 열어 체크하세요.'
+      : '브라우저 메뉴(⋮) → <em>\'홈 화면에 추가\'</em>를 누르면 앱처럼 쓸 수 있어요. 그다음부터는 홈 화면 아이콘으로 열어 체크하세요.']);
+  }
+  items.push(['비밀번호', '열 때마다 비밀번호를 물어요. <em>설정 → 비밀번호 사용</em>에서 끄거나 내 번호로 바꿀 수 있어요. 잊었을 때는 교회 공용 비밀번호로도 열려요.']);
+  items.push(['설정', '<em>읽기 연도</em>만 바꾸면 그 해 날짜로 새 진도표가 만들어지고, 지난해 기록은 따로 남아요. 늦게 시작했다면 <em>시작일</em>을 바꾸세요. 다 고친 뒤 <em>[저장]</em>을 누르면 설정 창이 닫혀요.']);
+  return items;
+}
+function renderHelp() {
+  $('helpList').innerHTML = helpItems().map(function (it, i) {
+    return '<li class="help-item"><span class="help-no">' + (i + 1) + '</span><div><b>' + it[0] + '</b><p>' + it[1] + '</p></div></li>';
+  }).join('');
+  $('helpNote').textContent = '체크 기록은 이 휴대폰에만 저장돼요. ' +
+    (bridge ? '앱을 지우면' : '홈 화면 앱이나 브라우저 방문 기록을 지우면') + ' 기록도 함께 지워지니 조심하세요.';
+}
+function openHelp() {
+  renderHelp();
+  $('help').scrollTop = 0;
+  showLayer('help');
+}
+// 처음 한 번은 사용법을 자동으로 보여 줌 (비밀번호를 넣고 들어온 뒤)
+function maybeShowHelp() {
+  if (state.helpSeen || document.documentElement.classList.contains('locked')) return;
+  state.helpSeen = true;
+  save();
+  setTimeout(openHelp, 450);
+}
+$('openHelp').addEventListener('click', openHelp);
+$('helpOk').addEventListener('click', hideLayer);
+
 try { if (bridge && bridge.version) $('appVer').textContent = 'v' + bridge.version(); } catch (e) {}
 setupInstallHint();
 if (document.documentElement.classList.contains('locked')) setTimeout(function () { try { $('lockIn').focus(); } catch (e) {} }, 300);
@@ -1361,6 +1434,7 @@ selMonth = pickMonth();
 renderGrid(false);
 renderAll(false);
 syncAlarmPlan();
+maybeShowHelp();
 </script>
 </body>
 </html>
